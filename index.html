@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Selector de Frecuencia V4.4.2 | Argira Station</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --gold: #f0a500; --gold-dim: #a07020;
+    --bg: #050810;   --bg2: #0a1020;
+    --cyan: #00e5ff; --green: #00ff88;
+    --purple: #c084fc; --red: #ff6b6b;
+    --blue: #60a5fa;   --orange: #fb923c;
+    --text: #c8d8e8;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh; display: flex;
+    flex-direction: column; align-items: center; padding: 16px;
+  }
+
+  body::before {
+    content:''; position:fixed; inset:0;
+    background: radial-gradient(ellipse at 20% 50%, rgba(240,165,0,0.04) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(0,229,255,0.03) 0%, transparent 50%);
+    pointer-events:none; z-index:0;
+  }
+
+  .container { position:relative; z-index:1; width:100%; max-width:480px; }
+  header { text-align:center; margin-bottom:20px; }
+  .owl { font-size:2rem; margin-bottom:4px; }
+
+  h1 { font-family:'Orbitron',monospace; font-size:0.9rem; font-weight:900; color:var(--gold); letter-spacing:3px; }
+  .subtitle { font-size:0.58rem; color:var(--gold-dim); letter-spacing:2px; margin-top:3px; }
+
+  .version-badge {
+    display:inline-block; font-family:'Orbitron',monospace; font-size:0.5rem;
+    letter-spacing:2px; color:var(--green); border:1px solid rgba(0,255,136,0.3);
+    padding:2px 8px; border-radius:20px; margin-top:4px;
+  }
+
+  hr { border:none; border-top:1px solid rgba(240,165,0,0.2); margin:8px 0; }
+
+  .error-banner {
+    display:none; background:rgba(255,107,107,0.08); border:1px solid rgba(255,107,107,0.4);
+    border-radius:8px; padding:10px 14px; margin-bottom:12px; font-size:0.6rem;
+    color:var(--red); line-height:1.6;
+  }
+  .error-banner.visible { display:block; }
+
+  /* ═══════════════════════════════════════
+     MÓDULO DE PROTOCOLO V4.4.2
+  ═══════════════════════════════════════ */
+  .protocol-module {
+    background: var(--bg2);
+    border: 1px solid rgba(0,229,255,0.25);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .protocol-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(0,229,255,0.1);
+    user-select: none;
+  }
+
+  .protocol-header-left { display:flex; align-items:center; gap:8px; }
+  .protocol-title { font-size:0.65rem; letter-spacing:2px; color:var(--cyan); }
+  .protocol-status {
+    font-size:0.52rem; letter-spacing:1px;
+    padding:2px 8px; border-radius:20px;
+    border:1px solid rgba(0,229,255,0.3);
+    color:rgba(0,229,255,0.5);
+  }
+  .protocol-status.ready  { border-color:rgba(0,255,136,0.4); color:var(--green); }
+  .protocol-status.active { border-color:rgba(240,165,0,0.4); color:var(--gold); animation: pulse 1.5s infinite; }
+  .protocol-status.done   { border-color:rgba(0,255,136,0.6); color:var(--green); }
+
+  .protocol-toggle-icon { font-size:0.7rem; color:var(--cyan); transition:transform 0.3s; }
+  .protocol-toggle-icon.open { transform:rotate(180deg); }
+
+  .protocol-body { padding:14px; display:none; }
+  .protocol-body.open { display:block; }
+
+  /* Pasos del protocolo */
+  .proto-steps {
+    display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap;
+  }
+
+  .proto-step {
+    flex:1; min-width:70px;
+    padding:8px 4px;
+    border-radius:8px;
+    border:1px solid rgba(255,255,255,0.08);
+    background:rgba(255,255,255,0.02);
+    text-align:center;
+    font-size:0.48rem; letter-spacing:1px;
+    color:rgba(200,216,232,0.3);
+    transition:all 0.3s;
+  }
+  .proto-step.active   { border-color:var(--gold); color:var(--gold); background:rgba(240,165,0,0.08); }
+  .proto-step.complete { border-color:var(--green); color:var(--green); background:rgba(0,255,136,0.05); }
+  .proto-step-num { font-family:'Orbitron',monospace; font-size:0.8rem; display:block; margin-bottom:3px; }
+
+  /* Participante */
+  .proto-field-row {
+    display:flex; align-items:center; gap:8px; margin-bottom:10px;
+  }
+  .proto-label {
+    font-size:0.52rem; letter-spacing:1px; color:var(--gold-dim);
+    white-space:nowrap; min-width:80px;
+  }
+  .proto-input {
+    flex:1; background:rgba(240,165,0,0.05);
+    border:1px solid rgba(240,165,0,0.2); border-radius:6px;
+    color:var(--text); font-family:'Share Tech Mono',monospace;
+    font-size:0.62rem; padding:6px 10px; outline:none;
+  }
+  .proto-input:focus { border-color:rgba(240,165,0,0.5); }
+  .proto-input::placeholder { color:rgba(200,216,232,0.2); }
+
+  /* ── BUG FIX #1: Sliders de estado
+     El CSS original ponía --sv en el <input> pero lo usaba en .s-X input{}.
+     Solución: aplicar background directamente via JS con updateStateSlider(),
+     sin depender de variables CSS en elemento raíz incorrecto.
+  ── */
+  .state-grid {
+    display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;
+  }
+
+  .state-item { background:rgba(255,255,255,0.02); border-radius:8px; padding:10px; }
+  .state-item-label {
+    font-size:0.52rem; letter-spacing:1px; margin-bottom:6px;
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .state-item-label span { font-family:'Orbitron',monospace; font-size:0.75rem; }
+
+  .state-slider {
+    -webkit-appearance:none; width:100%; height:4px;
+    border-radius:2px; outline:none; cursor:pointer;
+    margin-bottom:4px;
+  }
+  .state-slider::-webkit-slider-thumb {
+    -webkit-appearance:none; width:16px; height:16px;
+    border-radius:50%; cursor:pointer;
+  }
+
+  /* Colores de thumb por clase — el background del track se aplica inline via JS */
+  .s-energia  .state-slider::-webkit-slider-thumb { background:var(--orange); }
+  .s-calma    .state-slider::-webkit-slider-thumb { background:var(--blue); }
+  .s-hambre-s .state-slider::-webkit-slider-thumb { background:var(--gold); }
+  .s-foco     .state-slider::-webkit-slider-thumb { background:var(--cyan); }
+  .s-animo    .state-slider::-webkit-slider-thumb { background:var(--purple); }
+  .s-dolor    .state-slider::-webkit-slider-thumb { background:var(--red); }
+
+  /* HRV field */
+  .hrv-row {
+    display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;
+  }
+  .hrv-box {
+    background:rgba(255,255,255,0.02); border-radius:8px; padding:10px;
+    border:1px solid rgba(0,229,255,0.1);
+  }
+  .hrv-label { font-size:0.5rem; letter-spacing:1px; color:rgba(0,229,255,0.4); margin-bottom:6px; }
+  .hrv-input {
+    width:100%; background:rgba(0,229,255,0.04);
+    border:1px solid rgba(0,229,255,0.2); border-radius:5px;
+    color:var(--cyan); font-family:'Orbitron',monospace;
+    font-size:0.75rem; padding:5px 8px; outline:none; text-align:center;
+  }
+  .hrv-input:focus { border-color:rgba(0,229,255,0.5); }
+  .hrv-unit { font-size:0.45rem; color:rgba(0,229,255,0.3); margin-top:3px; text-align:center; }
+
+  /* Botones protocolo */
+  .proto-btn {
+    width:100%; padding:11px; border-radius:8px; cursor:pointer;
+    font-family:'Orbitron',monospace; font-size:0.7rem; font-weight:700;
+    letter-spacing:2px; transition:all 0.3s; margin-bottom:8px; border:2px solid;
+  }
+  .proto-btn-start  { border-color:var(--cyan);  color:var(--cyan);  background:transparent; }
+  .proto-btn-start:hover  { background:rgba(0,229,255,0.1); }
+  .proto-btn-finish { border-color:var(--green); color:var(--green); background:transparent; }
+  .proto-btn-finish:hover { background:rgba(0,255,136,0.1); }
+  .proto-btn:disabled { opacity:0.3; cursor:not-allowed; }
+
+  /* DELTA PANEL — BUG FIX #4: display:none + .visible{display:block} ya estaba bien,
+     pero verificamos que esté explícito */
+  .delta-panel {
+    display:none; background:rgba(0,255,136,0.03);
+    border:1px solid rgba(0,255,136,0.2); border-radius:10px;
+    padding:14px; margin-top:12px;
+  }
+  .delta-panel.visible { display:block; }
+  .delta-title { font-size:0.6rem; letter-spacing:2px; color:var(--green); margin-bottom:12px; }
+
+  .delta-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:12px; }
+
+  .delta-item { text-align:center; padding:8px 4px; background:rgba(255,255,255,0.02); border-radius:6px; }
+  .delta-item-label { font-size:0.45rem; letter-spacing:1px; color:rgba(200,216,232,0.3); margin-bottom:4px; }
+  .delta-item-val {
+    font-family:'Orbitron',monospace; font-size:0.85rem; font-weight:700;
+  }
+  .delta-pos { color:var(--green); }
+  .delta-neg { color:var(--red); }
+  .delta-neu { color:rgba(200,216,232,0.4); }
+
+  .delta-summary {
+    font-size:0.6rem; line-height:1.8; color:rgba(200,216,232,0.5);
+    border-top:1px solid rgba(0,255,136,0.1); padding-top:10px;
+  }
+  .delta-highlight { color:var(--green); }
+
+  /* ═══════════════════ ÁREAS ═══════════════════ */
+  .areas-title { font-size:0.58rem; letter-spacing:2px; color:var(--gold-dim); margin-bottom:10px; text-align:center; }
+  .areas-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:16px; }
+  .area-btn {
+    padding:8px 4px; border-radius:8px; border:1px solid rgba(255,255,255,0.1);
+    background:var(--bg2); cursor:pointer; text-align:center; transition:all 0.2s;
+    font-family:'Share Tech Mono',monospace;
+  }
+  .area-btn .area-emoji { font-size:1.2rem; display:block; margin-bottom:2px; }
+  .area-btn .area-name  { font-size:0.48rem; letter-spacing:1px; color:rgba(200,216,232,0.5); display:block; }
+  .area-btn:hover { transform:scale(1.05); }
+  .area-btn.active { transform:scale(1.05); }
+  .area-btn[data-area="hambre"].active    { border-color:var(--gold);   background:rgba(240,165,0,0.1); }
+  .area-btn[data-area="sueno"].active     { border-color:var(--blue);   background:rgba(96,165,250,0.1); }
+  .area-btn[data-area="activacion"].active{ border-color:var(--orange); background:rgba(251,146,60,0.1); }
+  .area-btn[data-area="miedo"].active     { border-color:var(--red);    background:rgba(255,107,107,0.1); }
+  .area-btn[data-area="amor"].active      { border-color:var(--purple); background:rgba(192,132,252,0.1); }
+  .area-btn[data-area="tierra"].active    { border-color:var(--green);  background:rgba(0,255,136,0.1); }
+  .area-btn[data-area="meditacion"].active{ border-color:var(--cyan);   background:rgba(0,229,255,0.1); }
+  .area-btn[data-area="libre"].active     { border-color:rgba(255,255,255,0.4); background:rgba(255,255,255,0.05); }
+
+  .area-info { background:var(--bg2); border-radius:10px; padding:12px; margin-bottom:14px; font-size:0.62rem; line-height:1.7; min-height:60px; border:1px solid rgba(255,255,255,0.06); transition:border-color 0.3s; }
+  .area-info .info-title { font-size:0.7rem; font-weight:bold; margin-bottom:4px; }
+  .area-info .freq-pills { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+  .freq-pill { padding:2px 8px; border-radius:20px; font-size:0.58rem; cursor:pointer; border:1px solid; transition:all 0.2s; font-family:'Orbitron',monospace; }
+  .freq-pill:hover { transform:scale(1.08); opacity:0.8; }
+
+  /* DISPLAYS */
+  .displays { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+  .display-box { background:var(--bg2); border:1px solid rgba(240,165,0,0.3); border-radius:12px; padding:12px; text-align:center; transition:border-color 0.3s; }
+  .display-box.bpm-box { border-color:rgba(0,229,255,0.3); }
+  .display-label { font-size:0.5rem; letter-spacing:2px; color:var(--gold-dim); margin-bottom:4px; }
+  .bpm-box .display-label { color:rgba(0,229,255,0.5); }
+  .display-number { font-family:'Orbitron',monospace; font-size:2.4rem; font-weight:900; color:var(--gold); line-height:1; text-shadow:0 0 20px rgba(240,165,0,0.4); transition:color 0.3s,text-shadow 0.3s; }
+  .bpm-box .display-number { color:var(--cyan); text-shadow:0 0 20px rgba(0,229,255,0.4); }
+  .display-unit { font-size:0.65rem; color:var(--gold-dim); margin-top:2px; }
+  .bpm-box .display-unit { color:rgba(0,229,255,0.4); }
+
+  /* SESSION BAR */
+  .session-bar { display:flex; align-items:center; justify-content:space-between; background:var(--bg2); border:1px solid rgba(240,165,0,0.1); border-radius:10px; padding:10px 14px; margin-bottom:12px; gap:10px; }
+  .session-timer { font-family:'Orbitron',monospace; font-size:1.1rem; font-weight:700; color:var(--gold); text-shadow:0 0 10px rgba(240,165,0,0.3); letter-spacing:2px; min-width:68px; }
+  .session-timer.warning { color:var(--red); text-shadow:0 0 10px rgba(255,107,107,0.4); }
+  .session-label { font-size:0.5rem; letter-spacing:2px; color:var(--gold-dim); }
+  .autostop-select { background:rgba(240,165,0,0.06); border:1px solid rgba(240,165,0,0.25); border-radius:6px; color:var(--gold); font-family:'Share Tech Mono',monospace; font-size:0.58rem; padding:4px 6px; outline:none; cursor:pointer; }
+  .autostop-select option { background:var(--bg2); }
+
+  canvas { width:100%; height:60px; border-radius:8px; background:rgba(0,0,0,0.3); margin-bottom:12px; display:block; }
+  .heartbeat-indicator { display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:12px; font-size:0.58rem; color:rgba(200,216,232,0.35); min-height:24px; }
+  .heart { font-size:1.2rem; transition:transform 0.1s; display:inline-block; }
+  .heart.beat { transform:scale(1.5); }
+
+  /* SLIDERS */
+  .slider-section { background:var(--bg2); border:1px solid rgba(240,165,0,0.15); border-radius:10px; padding:14px; margin-bottom:8px; }
+  .slider-section.bpm-section      { border-color:rgba(0,229,255,0.15); }
+  .slider-section.vol-section      { border-color:rgba(0,255,136,0.15); }
+  .slider-section.binaural-section { border-color:rgba(192,132,252,0.2); }
+  .slider-header { display:flex; justify-content:space-between; font-size:0.55rem; color:var(--gold-dim); margin-bottom:8px; }
+  .bpm-section .slider-header  { color:rgba(0,229,255,0.4); }
+  .vol-section .slider-header  { color:rgba(0,255,136,0.4); }
+  .binaural-section .slider-header { color:rgba(192,132,252,0.4); }
+  .freq-input-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .freq-input-row label { font-size:0.52rem; letter-spacing:1px; color:var(--gold-dim); white-space:nowrap; }
+  input[type=number].freq-exact { background:rgba(240,165,0,0.06); border:1px solid rgba(240,165,0,0.3); border-radius:6px; color:var(--gold); font-family:'Orbitron',monospace; font-size:0.75rem; padding:4px 8px; width:90px; outline:none; text-align:center; }
+  input[type=number].freq-exact:focus { border-color:var(--gold); }
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { opacity:0.4; }
+  input[type=range] { -webkit-appearance:none; width:100%; height:5px; border-radius:3px; outline:none; cursor:pointer; margin-bottom:4px; }
+  #freqSlider { background:linear-gradient(to right,var(--gold) 0%,var(--gold) var(--fval,3%),rgba(240,165,0,0.15) var(--fval,3%),rgba(240,165,0,0.15) 100%); }
+  #bpmSlider  { background:linear-gradient(to right,var(--cyan) 0%,var(--cyan) var(--bval,50%),rgba(0,229,255,0.15) var(--bval,50%),rgba(0,229,255,0.15) 100%); }
+  #volSlider  { background:linear-gradient(to right,var(--green) 0%,var(--green) var(--vval,70%),rgba(0,255,136,0.15) var(--vval,70%),rgba(0,255,136,0.15) 100%); }
+  #binauralSlider { background:linear-gradient(to right,var(--purple) 0%,var(--purple) var(--binval,50%),rgba(192,132,252,0.15) var(--binval,50%),rgba(192,132,252,0.15) 100%); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:24px; height:24px; border-radius:50%; cursor:pointer; }
+  #freqSlider::-webkit-slider-thumb     { background:var(--gold);   box-shadow:0 0 10px rgba(240,165,0,0.6); }
+  #bpmSlider::-webkit-slider-thumb      { background:var(--cyan);   box-shadow:0 0 10px rgba(0,229,255,0.6); }
+  #volSlider::-webkit-slider-thumb      { background:var(--green);  box-shadow:0 0 10px rgba(0,255,136,0.6); }
+  #binauralSlider::-webkit-slider-thumb { background:var(--purple); box-shadow:0 0 10px rgba(192,132,252,0.6); }
+  .range-labels { display:flex; justify-content:space-between; font-size:0.5rem; color:rgba(200,216,232,0.2); }
+
+  /* WAVEFORM */
+  .wave-selector { background:var(--bg2); border:1px solid rgba(240,165,0,0.12); border-radius:10px; padding:12px; margin-bottom:8px; }
+  .wave-selector-title { font-size:0.52rem; letter-spacing:2px; color:var(--gold-dim); margin-bottom:8px; }
+  .wave-btns { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .wave-btn { padding:8px 4px; border-radius:6px; border:1px solid rgba(240,165,0,0.2); background:transparent; color:rgba(200,216,232,0.4); font-family:'Share Tech Mono',monospace; font-size:0.55rem; cursor:pointer; transition:all 0.2s; text-align:center; letter-spacing:1px; }
+  .wave-btn:hover { border-color:rgba(240,165,0,0.5); color:var(--gold); }
+  .wave-btn.active { border-color:var(--gold); background:rgba(240,165,0,0.1); color:var(--gold); }
+  .wave-icon { font-size:1rem; display:block; margin-bottom:2px; }
+
+  /* BINAURAL */
+  .binaural-toggle { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .binaural-label { font-size:0.58rem; color:rgba(192,132,252,0.7); letter-spacing:1px; }
+  .toggle-switch { position:relative; width:36px; height:20px; cursor:pointer; }
+  .toggle-switch input { opacity:0; width:0; height:0; }
+  .toggle-track { position:absolute; inset:0; background:rgba(255,255,255,0.1); border-radius:20px; border:1px solid rgba(192,132,252,0.3); transition:all 0.3s; }
+  .toggle-track::after { content:''; position:absolute; left:3px; top:50%; transform:translateY(-50%); width:12px; height:12px; background:rgba(192,132,252,0.4); border-radius:50%; transition:all 0.3s; }
+  .toggle-switch input:checked + .toggle-track { background:rgba(192,132,252,0.2); border-color:var(--purple); }
+  .toggle-switch input:checked + .toggle-track::after { left:19px; background:var(--purple); box-shadow:0 0 8px rgba(192,132,252,0.6); }
+  .binaural-info { font-size:0.55rem; color:rgba(200,216,232,0.25); margin-bottom:8px; line-height:1.5; }
+  .binaural-hz { font-family:'Orbitron',monospace; font-size:0.75rem; color:var(--purple); text-align:center; margin-top:6px; }
+
+  /* PLAY */
+  .btn-play { width:100%; padding:14px; background:transparent; border:2px solid var(--gold); border-radius:10px; color:var(--gold); font-family:'Orbitron',monospace; font-size:0.8rem; font-weight:700; letter-spacing:3px; cursor:pointer; transition:all 0.3s; margin-bottom:12px; }
+  .btn-play.active { background:var(--gold); color:var(--bg); }
+
+  /* ARMÓNICOS */
+  .harmonics { background:var(--bg2); border:1px solid rgba(0,229,255,0.1); border-radius:10px; padding:12px; margin-bottom:12px; }
+  .harmonics-title { font-size:0.52rem; letter-spacing:2px; color:rgba(0,229,255,0.4); margin-bottom:8px; }
+  .harmonic-row { display:flex; justify-content:space-between; padding:3px 0; font-size:0.6rem; border-bottom:1px solid rgba(255,255,255,0.03); }
+  .harmonic-row:last-child { border-bottom:none; }
+  .harmonic-label { color:rgba(200,216,232,0.3); }
+  .harmonic-value { color:var(--cyan); font-family:'Orbitron',monospace; font-size:0.62rem; }
+
+  /* BINGO */
+  .report-section { background:var(--bg2); border:1px solid rgba(0,255,136,0.15); border-radius:10px; padding:14px; margin-bottom:12px; }
+  .report-title { font-size:0.55rem; letter-spacing:2px; color:var(--green); margin-bottom:10px; }
+  .notes-field { width:100%; background:rgba(255,255,255,0.02); border:1px solid rgba(0,255,136,0.15); border-radius:6px; color:var(--text); font-family:'Share Tech Mono',monospace; font-size:0.6rem; padding:8px 10px; resize:none; outline:none; line-height:1.6; margin-bottom:10px; min-height:50px; }
+  .notes-field:focus { border-color:rgba(0,255,136,0.35); }
+  .notes-field::placeholder { color:rgba(200,216,232,0.2); }
+  .btn-bingo { width:100%; padding:13px; background:transparent; border:2px solid var(--green); border-radius:8px; color:var(--green); font-family:'Orbitron',monospace; font-size:0.75rem; font-weight:700; letter-spacing:2px; cursor:pointer; transition:all 0.3s; margin-bottom:10px; }
+  .btn-bingo.found { background:var(--green); color:var(--bg); }
+  .result-box { display:none; background:rgba(0,255,136,0.04); border:1px solid rgba(0,255,136,0.2); border-radius:8px; padding:12px; font-size:0.62rem; line-height:1.9; }
+  .result-box.visible { display:block; }
+  .result-freq { color:var(--green); font-family:'Orbitron',monospace; font-size:1.1rem; }
+  .result-note { color:rgba(0,255,136,0.6); font-style:italic; margin-top:4px; font-size:0.58rem; }
+
+  /* HISTORIAL */
+  .history { background:var(--bg2); border:1px solid rgba(240,165,0,0.1); border-radius:10px; padding:12px; margin-bottom:8px; max-height:180px; overflow-y:auto; }
+  .history-title { font-size:0.52rem; letter-spacing:2px; color:var(--gold-dim); margin-bottom:6px; }
+  .history-item { padding:5px 0; border-bottom:1px solid rgba(240,165,0,0.04); font-size:0.55rem; }
+  .history-item:last-child { border-bottom:none; }
+  .history-row1 { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; }
+  .history-row2 { color:rgba(0,255,136,0.45); font-style:italic; font-size:0.52rem; margin-top:1px; padding-left:2px; }
+  .h-freq { color:var(--gold); font-family:'Orbitron',monospace; }
+  .h-bpm  { color:var(--cyan); }
+  .h-area { color:rgba(200,216,232,0.4); }
+  .h-time { color:rgba(200,216,232,0.25); text-align:right; }
+
+  .btn-export { width:100%; padding:9px; background:transparent; border:1px solid rgba(240,165,0,0.25); border-radius:6px; color:var(--gold-dim); font-family:'Share Tech Mono',monospace; font-size:0.58rem; letter-spacing:2px; cursor:pointer; transition:all 0.3s; margin-bottom:12px; text-align:center; }
+  .btn-export:hover { border-color:var(--gold); color:var(--gold); background:rgba(240,165,0,0.04); }
+
+  /* CHANGELOG */
+  .changelog { background:var(--bg2); border:1px solid rgba(0,255,136,0.08); border-radius:10px; padding:12px; margin-bottom:16px; }
+  .changelog-title { font-size:0.52rem; letter-spacing:2px; color:rgba(0,255,136,0.3); margin-bottom:8px; }
+  .changelog-item { display:flex; gap:8px; font-size:0.55rem; padding:3px 0; border-bottom:1px solid rgba(255,255,255,0.02); line-height:1.5; }
+  .changelog-item:last-child { border-bottom:none; }
+  .cl-tag  { color:var(--green); white-space:nowrap; flex-shrink:0; }
+  .cl-desc { color:rgba(200,216,232,0.35); }
+
+  footer { text-align:center; font-size:0.5rem; color:rgba(240,165,0,0.18); letter-spacing:2px; padding-bottom:16px; }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+  .pulsing { animation:pulse 1.5s ease-in-out infinite; }
+  @keyframes flash { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .flash { animation:flash 0.5s ease-in-out infinite; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="owl">🦉</div>
+    <h1>Selector de Frecuencia V4.4.2</h1>
+    <div class="subtitle">ARGIRA STATION · MULTIFUNCIONAL</div>
+    <div class="version-badge">V4.4.2 · BUGFIX · PROTOCOLO DE INVESTIGACIÓN</div>
+    <hr>
+    <div class="subtitle">Jose R García & Claude · 2026</div>
+  </header>
+
+  <div class="error-banner" id="errorBanner"></div>
+
+  <!-- ═══════════════════════════════════════
+       MÓDULO DE PROTOCOLO DE INVESTIGACIÓN
+  ═══════════════════════════════════════ -->
+  <div class="protocol-module">
+    <div class="protocol-header" onclick="toggleProtocol()">
+      <div class="protocol-header-left">
+        <span style="font-size:1rem">🔬</span>
+        <span class="protocol-title">PROTOCOLO DE INVESTIGACIÓN</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="protocol-status" id="protoStatus">INACTIVO</span>
+        <span class="protocol-toggle-icon" id="protoIcon">▼</span>
+      </div>
+    </div>
+
+    <div class="protocol-body" id="protoBody">
+
+      <!-- Pasos visuales -->
+      <div class="proto-steps">
+        <div class="proto-step active" id="step1"><span class="proto-step-num">1</span>DATOS PREVIOS</div>
+        <div class="proto-step"        id="step2"><span class="proto-step-num">2</span>SESIÓN</div>
+        <div class="proto-step"        id="step3"><span class="proto-step-num">3</span>DATOS POST</div>
+        <div class="proto-step"        id="step4"><span class="proto-step-num">4</span>DELTA</div>
+      </div>
+
+      <!-- Participante -->
+      <div class="proto-field-row">
+        <span class="proto-label">PARTICIPANTE</span>
+        <input class="proto-input" type="text" id="participantId" placeholder="Nombre o código anónimo · P001">
+      </div>
+      <div class="proto-field-row">
+        <span class="proto-label">OBJETIVO</span>
+        <input class="proto-input" type="text" id="sessionGoal" placeholder="¿Qué quieres conseguir hoy?">
+      </div>
+
+      <!-- ESTADO PREVIO -->
+      <div style="font-size:0.52rem;letter-spacing:2px;color:var(--cyan);margin:12px 0 8px">
+        📊 ESTADO PREVIO (1 = mínimo · 10 = máximo)
+      </div>
+
+      <!--
+        BUG FIX #1 + #2:
+        - oninput ahora llama updateStateSlider(id, value, element, color)
+          que actualiza el span Y el background del input directamente inline.
+        - El valor del slider se lee desde el input.value (slider real),
+          no desde el span de texto — así no depende de que el span
+          haya sido actualizado previamente.
+      -->
+      <div class="state-grid">
+        <div class="state-item s-energia">
+          <div class="state-item-label">⚡ ENERGÍA <span id="pre-energia-val">5</span></div>
+          <input type="range" class="state-slider" id="pre-energia-sl" min="1" max="10" value="5"
+            oninput="updateStateSlider('pre-energia',this.value,this,'#fb923c')">
+        </div>
+        <div class="state-item s-calma">
+          <div class="state-item-label">🌊 CALMA <span id="pre-calma-val">5</span></div>
+          <input type="range" class="state-slider" id="pre-calma-sl" min="1" max="10" value="5"
+            oninput="updateStateSlider('pre-calma',this.value,this,'#60a5fa')">
+        </div>
+        <div class="state-item s-hambre-s">
+          <div class="state-item-label">🍽️ HAMBRE <span id="pre-hambre-val">5</span></div>
+          <input type="range" class="state-slider" id="pre-hambre-sl" min="1" max="10" value="5"
+            oninput="updateStateSlider('pre-hambre',this.value,this,'#f0a500')">
+        </div>
+        <div class="state-item s-foco">
+          <div class="state-item-label">🧠 FOCO <span id="pre-foco-val">5</span></div>
+          <input type="range" class="state-slider" id="pre-foco-sl" min="1" max="10" value="5"
+            oninput="updateStateSlider('pre-foco',this.value,this,'#00e5ff')">
+        </div>
+        <div class="state-item s-animo">
+          <div class="state-item-label">💜 ÁNIMO <span id="pre-animo-val">5</span></div>
+          <input type="range" class="state-slider" id="pre-animo-sl" min="1" max="10" value="5"
+            oninput="updateStateSlider('pre-animo',this.value,this,'#c084fc')">
+        </div>
+        <div class="state-item s-dolor">
+          <div class="state-item-label">🔴 DOLOR <span id="pre-dolor-val">1</span></div>
+          <input type="range" class="state-slider" id="pre-dolor-sl" min="1" max="10" value="1"
+            oninput="updateStateSlider('pre-dolor',this.value,this,'#ff6b6b')">
+        </div>
+      </div>
+
+      <!-- HRV PREVIO -->
+      <div style="font-size:0.52rem;letter-spacing:2px;color:var(--cyan);margin:12px 0 8px">
+        ❤️ HRV PREVIO (opcional · Polar H10 / Apple Watch / Garmin)
+      </div>
+      <div class="hrv-row">
+        <div class="hrv-box">
+          <div class="hrv-label">HRV RMSSD</div>
+          <input type="number" class="hrv-input" id="pre-hrv" min="0" max="300" placeholder="--">
+          <div class="hrv-unit">ms · milisegundos</div>
+        </div>
+        <div class="hrv-box">
+          <div class="hrv-label">FC REPOSO</div>
+          <input type="number" class="hrv-input" id="pre-fc" min="30" max="200" placeholder="--">
+          <div class="hrv-unit">BPM · latidos/min</div>
+        </div>
+      </div>
+
+      <button class="proto-btn proto-btn-start" id="protoStartBtn" onclick="startProtocol()">
+        🔬 INICIAR PROTOCOLO / START PROTOCOL
+      </button>
+
+      <!-- POST SESIÓN (oculto hasta completar) -->
+      <div id="postSection" style="display:none">
+        <hr style="border-color:rgba(0,229,255,0.1);margin:14px 0">
+        <div style="font-size:0.52rem;letter-spacing:2px;color:var(--cyan);margin-bottom:8px">
+          📊 ESTADO POST-SESIÓN (1 = mínimo · 10 = máximo)
+        </div>
+
+        <div class="state-grid">
+          <div class="state-item s-energia">
+            <div class="state-item-label">⚡ ENERGÍA <span id="post-energia-val">5</span></div>
+            <input type="range" class="state-slider" id="post-energia-sl" min="1" max="10" value="5"
+              oninput="updateStateSlider('post-energia',this.value,this,'#fb923c')">
+          </div>
+          <div class="state-item s-calma">
+            <div class="state-item-label">🌊 CALMA <span id="post-calma-val">5</span></div>
+            <input type="range" class="state-slider" id="post-calma-sl" min="1" max="10" value="5"
+              oninput="updateStateSlider('post-calma',this.value,this,'#60a5fa')">
+          </div>
+          <div class="state-item s-hambre-s">
+            <div class="state-item-label">🍽️ HAMBRE <span id="post-hambre-val">5</span></div>
+            <input type="range" class="state-slider" id="post-hambre-sl" min="1" max="10" value="5"
+              oninput="updateStateSlider('post-hambre',this.value,this,'#f0a500')">
+          </div>
+          <div class="state-item s-foco">
+            <div class="state-item-label">🧠 FOCO <span id="post-foco-val">5</span></div>
+            <input type="range" class="state-slider" id="post-foco-sl" min="1" max="10" value="5"
+              oninput="updateStateSlider('post-foco',this.value,this,'#00e5ff')">
+          </div>
+          <div class="state-item s-animo">
+            <div class="state-item-label">💜 ÁNIMO <span id="post-animo-val">5</span></div>
+            <input type="range" class="state-slider" id="post-animo-sl" min="1" max="10" value="5"
+              oninput="updateStateSlider('post-animo',this.value,this,'#c084fc')">
+          </div>
+          <div class="state-item s-dolor">
+            <div class="state-item-label">🔴 DOLOR <span id="post-dolor-val">1</span></div>
+            <input type="range" class="state-slider" id="post-dolor-sl" min="1" max="10" value="1"
+              oninput="updateStateSlider('post-dolor',this.value,this,'#ff6b6b')">
+          </div>
+        </div>
+
+        <!-- HRV POST -->
+        <div style="font-size:0.52rem;letter-spacing:2px;color:var(--cyan);margin:12px 0 8px">
+          ❤️ HRV POST-SESIÓN
+        </div>
+        <div class="hrv-row">
+          <div class="hrv-box">
+            <div class="hrv-label">HRV RMSSD</div>
+            <input type="number" class="hrv-input" id="post-hrv" min="0" max="300" placeholder="--">
+            <div class="hrv-unit">ms</div>
+          </div>
+          <div class="hrv-box">
+            <div class="hrv-label">FC REPOSO</div>
+            <input type="number" class="hrv-input" id="post-fc" min="30" max="200" placeholder="--">
+            <div class="hrv-unit">BPM</div>
+          </div>
+        </div>
+
+        <button class="proto-btn proto-btn-finish" onclick="finishProtocol()">
+          ✅ CALCULAR DELTA / CALCULATE CHANGE
+        </button>
+      </div>
+
+      <!-- PANEL DE RESULTADOS DELTA -->
+      <div class="delta-panel" id="deltaPanel">
+        <div class="delta-title">📈 CAMBIOS DETECTADOS / DETECTED CHANGES</div>
+        <div class="delta-grid" id="deltaGrid"></div>
+        <div class="delta-summary" id="deltaSummary"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ÁREAS -->
+  <div class="areas-title">SELECCIONA ÁREA / SELECT AREA</div>
+  <div class="areas-grid">
+    <div class="area-btn active" data-area="hambre"      onclick="selectArea('hambre')"><span class="area-emoji">🍽️</span><span class="area-name">HAMBRE</span></div>
+    <div class="area-btn"       data-area="sueno"        onclick="selectArea('sueno')"><span class="area-emoji">😴</span><span class="area-name">SUEÑO</span></div>
+    <div class="area-btn"       data-area="activacion"   onclick="selectArea('activacion')"><span class="area-emoji">⚡</span><span class="area-name">ACTIVAR</span></div>
+    <div class="area-btn"       data-area="miedo"        onclick="selectArea('miedo')"><span class="area-emoji">😨</span><span class="area-name">MIEDO</span></div>
+    <div class="area-btn"       data-area="amor"         onclick="selectArea('amor')"><span class="area-emoji">💜</span><span class="area-name">AMOR</span></div>
+    <div class="area-btn"       data-area="tierra"       onclick="selectArea('tierra')"><span class="area-emoji">🌍</span><span class="area-name">TIERRA</span></div>
+    <div class="area-btn"       data-area="meditacion"   onclick="selectArea('meditacion')"><span class="area-emoji">🧠</span><span class="area-name">MEDITAR</span></div>
+    <div class="area-btn"       data-area="libre"        onclick="selectArea('libre')"><span class="area-emoji">🎛️</span><span class="area-name">LIBRE</span></div>
+  </div>
+
+  <div class="area-info" id="areaInfo">
+    <div class="info-title" id="infoTitle">🍽️ HAMBRE / APETITO</div>
+    <div id="infoDesc">Descubrimiento: 33 Hz + 66 Hz activan digestión y generan hambre. Documentado: Jose R García · 17 Feb 2026.</div>
+    <div class="freq-pills" id="freqPills"></div>
+  </div>
+
+  <div class="displays">
+    <div class="display-box">
+      <div class="display-label">FRECUENCIA</div>
+      <div class="display-number" id="freqNumber">33.00</div>
+      <div class="display-unit">Hz</div>
+    </div>
+    <div class="display-box bpm-box">
+      <div class="display-label">LATIDO / BPM</div>
+      <div class="display-number" id="bpmNumber">60</div>
+      <div class="display-unit">BPM</div>
+    </div>
+  </div>
+
+  <div class="session-bar">
+    <div>
+      <div class="session-label">SESIÓN / SESSION</div>
+      <div class="session-timer" id="sessionTimer">00:00</div>
+    </div>
+    <div style="text-align:center">
+      <div class="session-label" style="margin-bottom:4px">AUTO-STOP</div>
+      <select class="autostop-select" id="autostopSelect">
+        <option value="0">OFF</option>
+        <option value="300">5 min</option>
+        <option value="600">10 min</option>
+        <option value="900">15 min</option>
+        <option value="1800">30 min</option>
+        <option value="3600">60 min</option>
+      </select>
+    </div>
+    <div style="text-align:right">
+      <div class="session-label">VOLUMEN</div>
+      <div class="session-timer" id="volDisplay" style="font-size:0.9rem;color:var(--green);text-shadow:0 0 10px rgba(0,255,136,0.3)">70%</div>
+    </div>
+  </div>
+
+  <canvas id="waveCanvas"></canvas>
+
+  <div class="heartbeat-indicator">
+    <span class="heart" id="heart">🫀</span>
+    <span id="heartLabel">LATIDO ACTIVO / HEARTBEAT ACTIVE</span>
+  </div>
+
+  <div class="slider-section">
+    <div class="slider-header"><span>1 Hz</span><span>FRECUENCIA BASE</span><span>1000 Hz</span></div>
+    <div class="freq-input-row">
+      <label>EXACTO →</label>
+      <input type="number" class="freq-exact" id="freqExact" min="1" max="1000" step="0.01" value="33" oninput="onExactFreqInput(this.value)">
+      <span style="font-size:0.55rem;color:var(--gold-dim)">Hz</span>
+    </div>
+    <input type="range" id="freqSlider" min="1" max="1000" value="33" step="0.01">
+    <div class="range-labels"><span>INFRASÓNICO</span><span>SUBGRAVE · GRAVE</span><span>AGUDO</span></div>
+  </div>
+
+  <div class="slider-section bpm-section">
+    <div class="slider-header"><span>0 BPM</span><span>LATIDO / HEARTBEAT</span><span>120 BPM</span></div>
+    <input type="range" id="bpmSlider" min="0" max="120" value="60" step="1">
+    <div class="range-labels"><span>SIN LATIDO</span><span>CALMA</span><span>ACTIVO</span></div>
+  </div>
+
+  <div class="slider-section vol-section">
+    <div class="slider-header"><span>0%</span><span>VOLUMEN MASTER</span><span>100%</span></div>
+    <input type="range" id="volSlider" min="0" max="100" value="70" step="1">
+    <div class="range-labels"><span>SILENCIO</span><span>CONFORT</span><span>MÁXIMO</span></div>
+  </div>
+
+  <div class="wave-selector">
+    <div class="wave-selector-title">FORMA DE ONDA / WAVEFORM</div>
+    <div class="wave-btns">
+      <button class="wave-btn active" data-wave="sine"     onclick="setWaveform('sine')"><span class="wave-icon">〰️</span>SINE</button>
+      <button class="wave-btn"        data-wave="triangle" onclick="setWaveform('triangle')"><span class="wave-icon">🔺</span>TRI</button>
+      <button class="wave-btn"        data-wave="square"   onclick="setWaveform('square')"><span class="wave-icon">⬜</span>SQR</button>
+      <button class="wave-btn"        data-wave="sawtooth" onclick="setWaveform('sawtooth')"><span class="wave-icon">📐</span>SAW</button>
+    </div>
+  </div>
+
+  <div class="slider-section binaural-section">
+    <div class="binaural-toggle">
+      <span class="binaural-label">🎧 MODO BINAURAL</span>
+      <label class="toggle-switch">
+        <input type="checkbox" id="binauralToggle" onchange="toggleBinaural()">
+        <div class="toggle-track"></div>
+      </label>
+    </div>
+    <div class="binaural-info" id="binauralInfo">Desactivo · Requiere auriculares estéreo.</div>
+    <div id="binauralSliderWrap" style="display:none">
+      <div class="slider-header" style="color:rgba(192,132,252,0.4)"><span>1 Hz</span><span>BEAT BINAURAL</span><span>40 Hz</span></div>
+      <input type="range" id="binauralSlider" min="1" max="40" value="10" step="0.5">
+      <div class="range-labels"><span>DELTA</span><span>THETA · ALPHA</span><span>GAMMA</span></div>
+      <div class="binaural-hz" id="binauralHz">Beat: 10.0 Hz · Alpha</div>
+    </div>
+  </div>
+
+  <button class="btn-play" id="btnPlay" onclick="togglePlay()">▶ INICIAR / START</button>
+
+  <div class="harmonics">
+    <div class="harmonics-title">ARMÓNICOS / HARMONICS · (×1 ×2 ×3 ×4 — ALL ACTIVE)</div>
+    <div class="harmonic-row"><span class="harmonic-label">Base (×1)</span><span class="harmonic-value" id="h1">33.00 Hz</span></div>
+    <div class="harmonic-row"><span class="harmonic-label">2º (×2)</span><span class="harmonic-value" id="h2">66.00 Hz</span></div>
+    <div class="harmonic-row"><span class="harmonic-label">3º (×3)</span><span class="harmonic-value" id="h3">99.00 Hz</span></div>
+    <div class="harmonic-row"><span class="harmonic-label">4º (×4)</span><span class="harmonic-value" id="h4">132.00 Hz</span></div>
+  </div>
+
+  <div class="report-section">
+    <div class="report-title">📊 REPORTA / REPORT YOUR EXPERIENCE</div>
+    <textarea class="notes-field" id="notesField" placeholder="¿Qué sientes? · What do you feel?"></textarea>
+    <button class="btn-bingo" id="btnBingo" onclick="markFound()">🎯 ¡AHÍ! ¡ESA! / THAT'S IT!</button>
+    <div class="result-box" id="resultBox">
+      <div>✅ FRECUENCIA PERSONAL ENCONTRADA:</div>
+      <div class="result-freq" id="resultFreq">-- Hz</div>
+      <div id="resultDetails"></div>
+      <div class="result-note" id="resultNote"></div>
+      <br>
+      <div style="color:rgba(200,216,232,0.3);font-size:0.52rem;">🦉 Jose R García & Claude · Argira Station · 2026</div>
+    </div>
+  </div>
+
+  <div class="history">
+    <div class="history-title">📋 HISTORIAL / HISTORY</div>
+    <div id="historyList"><div style="color:rgba(200,216,232,0.18);font-size:0.58rem;">Sin datos · No data yet</div></div>
+  </div>
+
+  <button class="btn-export" onclick="exportHistory()">💾 EXPORTAR HISTORIAL + PROTOCOLO / EXPORT ALL</button>
+
+  <div class="changelog">
+    <div class="changelog-title">📝 CHANGELOG V4.4.1 → V4.4.2 (BUGFIX)</div>
+    <div class="changelog-item"><span class="cl-tag">FIX #1</span><span class="cl-desc">updateStateSlider(): aplica background directamente al input — resuelve --sv en nodo incorrecto</span></div>
+    <div class="changelog-item"><span class="cl-tag">FIX #2</span><span class="cl-desc">finishProtocol() lee valores desde los sliders reales (input.value) en vez del span textContent</span></div>
+    <div class="changelog-item"><span class="cl-tag">FIX #3</span><span class="cl-desc">preState guarda valores reales desde sliders en startProtocol() — delta ya no es siempre 0</span></div>
+    <div class="changelog-item"><span class="cl-tag">FIX #4</span><span class="cl-desc">Verificado: .delta-panel.visible{display:block} funciona correctamente</span></div>
+    <div class="changelog-item"><span class="cl-tag">FIX #5</span><span class="cl-desc">DOLOR ahora es inverso: menos dolor = positivo · muestra "🟢 ALIVIO" cuando baja</span></div>
+    <div class="changelog-item"><span class="cl-tag">KEEP</span><span class="cl-desc">Módulo Protocolo completo · HRV/FC · Delta automático · Exportación · Binaural · Armónicos</span></div>
+  </div>
+
+  <footer>
+    🦉 ARGIRA STATION · JOSE R GARCÍA & CLAUDE · 2026<br>
+    DESCUBRIMIENTO: 33Hz + 66Hz → ACTIVACIÓN DIGESTIVA · 17 FEB 2026
+  </footer>
+
+</div>
+
+<script>
+// ── ÁREAS ──
+const AREAS = {
+  hambre:     { emoji:'🍽️', title:'🍽️ HAMBRE / APETITO',          desc:'Descubrimiento: 33 Hz + 66 Hz activan digestión y generan hambre. Documentado: Jose R García · 17 Feb 2026.', color:'#f0a500', freqs:[{hz:33,label:'33 Hz',color:'#f0a500'},{hz:66,label:'66 Hz',color:'#f0a500'}], defaultFreq:33, defaultBPM:60 },
+  sueno:      { emoji:'😴', title:'😴 SUEÑO PROFUNDO / DEEP SLEEP', desc:'Delta y Theta inducen sueño profundo y regeneración celular. OT-022.1 confirmado.',                          color:'#60a5fa', freqs:[{hz:1,label:'1 Hz · Delta',color:'#60a5fa'},{hz:2,label:'2 Hz · Delta',color:'#60a5fa'},{hz:4,label:'4 Hz · Theta',color:'#60a5fa'},{hz:7,label:'7 Hz · Theta',color:'#60a5fa'},{hz:33,label:'33 Hz · OT',color:'#f0a500'}], defaultFreq:4, defaultBPM:30 },
+  activacion: { emoji:'⚡', title:'⚡ ACTIVACIÓN / ENERGY',         desc:'Frecuencias de activación energética, foco mental y vitalidad.',                                              color:'#fb923c', freqs:[{hz:40,label:'40 Hz · Gamma',color:'#fb923c'},{hz:100,label:'100 Hz',color:'#fb923c'},{hz:432,label:'432 Hz',color:'#fb923c'},{hz:741,label:'741 Hz',color:'#fb923c'}], defaultFreq:40, defaultBPM:80 },
+  miedo:      { emoji:'😨', title:'😨 MIEDO / CULPA · LIBERACIÓN', desc:'396 Hz libera miedo, culpa y bloqueos emocionales. Solfeggio de liberación.',                               color:'#ff6b6b', freqs:[{hz:396,label:'396 Hz · Libera',color:'#ff6b6b'},{hz:174,label:'174 Hz · Dolor',color:'#ff6b6b'},{hz:285,label:'285 Hz · Seguridad',color:'#ff6b6b'}], defaultFreq:396, defaultBPM:50 },
+  amor:       { emoji:'💜', title:'💜 AMOR / REPARACIÓN · LOVE',   desc:'528 Hz frecuencia del amor y reparación del ADN. 639 Hz conexión y relaciones.',                            color:'#c084fc', freqs:[{hz:528,label:'528 Hz · Amor',color:'#c084fc'},{hz:639,label:'639 Hz · Conexión',color:'#c084fc'},{hz:417,label:'417 Hz · Cambio',color:'#c084fc'}], defaultFreq:528, defaultBPM:60 },
+  tierra:     { emoji:'🌍', title:'🌍 TIERRA / CALMA · EARTH',     desc:'7.83 Hz Schumann Resonance · 14.3 Hz · 33 Hz Earth Pulse.',                                                  color:'#00ff88', freqs:[{hz:7.83,label:'7.83 Hz · Schumann',color:'#00ff88'},{hz:14.3,label:'14.3 Hz · Schumann 2',color:'#00ff88'},{hz:33,label:'33 Hz · Earth Pulse',color:'#00ff88'}], defaultFreq:7.83, defaultBPM:40 },
+  meditacion: { emoji:'🧠', title:'🧠 MEDITACIÓN / MEDITATION',    desc:'Alpha y Theta para estados meditativos profundos, claridad mental y creatividad.',                           color:'#00e5ff', freqs:[{hz:8,label:'8 Hz · Alpha',color:'#00e5ff'},{hz:10,label:'10 Hz · Alpha',color:'#00e5ff'},{hz:12,label:'12 Hz · Alpha',color:'#00e5ff'},{hz:432,label:'432 Hz · Armonía',color:'#00e5ff'}], defaultFreq:10, defaultBPM:45 },
+  libre:      { emoji:'🎛️', title:'🎛️ MODO LIBRE / FREE MODE',    desc:'Explora todo el rango. 1 Hz → 1000 Hz.',                                                                     color:'#ffffff', freqs:[], defaultFreq:33, defaultBPM:60 },
+};
+
+// ── ESTADO ──
+let audioCtx=null, masterGain=null;
+let baseOsc=null,h2Osc=null,h3Osc=null,h4Osc=null;
+let baseGain=null,h2Gain=null,h3Gain=null,h4Gain=null;
+let binL=null,binR=null,binLGain=null,binRGain=null,merger=null;
+let isPlaying=false, animFrame=null, heartTimer=null, heartBeatRunning=false;
+let currentFreq=33, currentBPM=60, currentArea='hambre', currentWave='sine', currentVol=0.70, binauralOn=false, binauralBeat=10;
+const historyData=[];
+let phase=0;
+let sessionSeconds=0, sessionInterval=null, autostopSeconds=0;
+
+// ── PROTOCOLO ──
+let protocolOpen=false, protocolActive=false, protocolDone=false;
+
+// ── DOM ──
+const freqSlider=document.getElementById('freqSlider');
+const bpmSlider=document.getElementById('bpmSlider');
+const volSlider=document.getElementById('volSlider');
+const binauralSlider=document.getElementById('binauralSlider');
+const freqExact=document.getElementById('freqExact');
+const canvas=document.getElementById('waveCanvas');
+const ctx2d=canvas.getContext('2d');
+const heart=document.getElementById('heart');
+
+// ── CANVAS ──
+function resizeCanvas(){
+  const dpr=window.devicePixelRatio||1;
+  canvas.width=canvas.offsetWidth*dpr; canvas.height=canvas.offsetHeight*dpr;
+  ctx2d.setTransform(dpr,0,0,dpr,0,0);
+}
+resizeCanvas();
+window.addEventListener('resize',()=>{ resizeCanvas(); if(!isPlaying) clearCanvas(); });
+
+// ── PROTOCOLO LÓGICA ──
+function toggleProtocol(){
+  protocolOpen=!protocolOpen;
+  document.getElementById('protoBody').classList.toggle('open',protocolOpen);
+  document.getElementById('protoIcon').classList.toggle('open',protocolOpen);
+}
+
+// ── BUG FIX #1: updateStateSlider aplica color directamente al background del input ──
+// El bug original usaba CSS custom properties en el nodo incorrecto.
+// Ahora el gradient se aplica directamente como style.background en el <input>.
+function updateStateSlider(id, val, el, color) {
+  val = parseInt(val);
+  // Actualizar el span con el valor numérico
+  document.getElementById(id + '-val').textContent = val;
+  // Calcular porcentaje dentro del rango 1–10
+  var pct = ((val - 1) / 9) * 100;
+  var dimColor = color + '20'; // versión muy transparente para el fondo
+  // Aplicar directamente al elemento input — sin depender de CSS parent
+  el.style.background = 'linear-gradient(to right,' +
+    color + ' 0%, ' + color + ' ' + pct + '%, ' +
+    dimColor + ' ' + pct + '%, ' + dimColor + ' 100%)';
+}
+
+// Inicializar todos los sliders con su color correcto al cargar
+function initStateSliders() {
+  var config = [
+    { prefix: 'pre-energia',  color: '#fb923c', init: 5 },
+    { prefix: 'pre-calma',    color: '#60a5fa', init: 5 },
+    { prefix: 'pre-hambre',   color: '#f0a500', init: 5 },
+    { prefix: 'pre-foco',     color: '#00e5ff', init: 5 },
+    { prefix: 'pre-animo',    color: '#c084fc', init: 5 },
+    { prefix: 'pre-dolor',    color: '#ff6b6b', init: 1 },
+    { prefix: 'post-energia', color: '#fb923c', init: 5 },
+    { prefix: 'post-calma',   color: '#60a5fa', init: 5 },
+    { prefix: 'post-hambre',  color: '#f0a500', init: 5 },
+    { prefix: 'post-foco',    color: '#00e5ff', init: 5 },
+    { prefix: 'post-animo',   color: '#c084fc', init: 5 },
+    { prefix: 'post-dolor',   color: '#ff6b6b', init: 1 },
+  ];
+  config.forEach(function(c) {
+    var el = document.getElementById(c.prefix + '-sl');
+    if (el) updateStateSlider(c.prefix, c.init, el, c.color);
+  });
+}
+
+function setStep(n){
+  for(let i=1;i<=4;i++){
+    const el=document.getElementById('step'+i);
+    el.classList.remove('active','complete');
+    if(i<n) el.classList.add('complete');
+    else if(i===n) el.classList.add('active');
+  }
+}
+
+// ── BUG FIX #3: startProtocol() lee valores de los sliders reales, no del span ──
+// El bug original leía parseInt(textContent) del span.
+// Si updateStateVal (ahora updateStateSlider) nunca se llamó, el span
+// podía tener el valor inicial pero el slider real podría diferir.
+// Solución: leer directamente del <input> via getElementById('-sl').value
+function startProtocol(){
+  var preState = {};
+
+  // Leer desde los sliders reales
+  ['energia','calma','hambre','foco','animo','dolor'].forEach(function(k) {
+    var sliderEl = document.getElementById('pre-' + k + '-sl');
+    preState[k] = sliderEl ? parseInt(sliderEl.value) || 5 : 5;
+  });
+  preState.hrv  = parseFloat(document.getElementById('pre-hrv').value) || null;
+  preState.fc   = parseFloat(document.getElementById('pre-fc').value)  || null;
+  preState.time = new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  preState.participant = document.getElementById('participantId').value || 'Anónimo';
+  preState.goal        = document.getElementById('sessionGoal').value  || 'Exploración libre';
+
+  // Guardar en variable de módulo accesible en finishProtocol
+  window._preState = preState;
+
+  protocolActive = true;
+  document.getElementById('protoStatus').textContent = 'ACTIVO';
+  document.getElementById('protoStatus').className   = 'protocol-status active';
+  document.getElementById('protoStartBtn').disabled  = true;
+  document.getElementById('postSection').style.display = 'block';
+  setStep(2);
+
+  document.querySelector('.areas-title').scrollIntoView({behavior:'smooth'});
+}
+
+// ── BUG FIX #2 + #3: finishProtocol() lee valores desde sliders reales ──
+function finishProtocol(){
+  var preState  = window._preState || {};
+  var postState = {};
+
+  // Leer desde los sliders reales del bloque POST
+  ['energia','calma','hambre','foco','animo','dolor'].forEach(function(k) {
+    var sliderEl = document.getElementById('post-' + k + '-sl');
+    postState[k] = sliderEl ? parseInt(sliderEl.value) || 5 : 5;
+  });
+  postState.hrv  = parseFloat(document.getElementById('post-hrv').value) || null;
+  postState.fc   = parseFloat(document.getElementById('post-fc').value)  || null;
+  postState.time = new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+
+  // Calcular deltas
+  const dims = [
+    {key:'energia', emoji:'⚡', label:'ENERGÍA',  inverse:false},
+    {key:'calma',   emoji:'🌊', label:'CALMA',    inverse:false},
+    {key:'hambre',  emoji:'🍽️', label:'HAMBRE',   inverse:false},
+    {key:'foco',    emoji:'🧠', label:'FOCO',     inverse:false},
+    {key:'animo',   emoji:'💜', label:'ÁNIMO',    inverse:false},
+    {key:'dolor',   emoji:'🔴', label:'DOLOR',    inverse:true},  // ← DOLOR ES INVERSO: menos = mejor
+  ];
+
+  let gridHTML='';
+  let positiveChanges=[], negativeChanges=[];
+
+  dims.forEach(function(d) {
+    var pre   = preState[d.key]  || 5;
+    var post  = postState[d.key] || 5;
+    var rawDelta = post - pre;
+    
+    // Si la dimensión es inversa (dolor), invertir el delta para mostrar correctamente
+    var delta = d.inverse ? -rawDelta : rawDelta;
+    var sign  = delta > 0 ? '+' : '';
+    var cls   = delta > 0 ? 'delta-pos' : delta < 0 ? 'delta-neg' : 'delta-neu';
+    
+    // Label especial para dolor: mostrar "ALIVIO" cuando baja
+    var displayLabel = d.label;
+    if (d.key === 'dolor') {
+      displayLabel = delta > 0 ? '🟢 ALIVIO' : delta < 0 ? '🔴 +DOLOR' : '〰️ DOLOR';
+    }
+    
+    gridHTML += '<div class="delta-item">' +
+      '<div class="delta-item-label">' + d.emoji + ' ' + displayLabel + '</div>' +
+      '<div class="delta-item-val ' + cls + '">' + sign + delta + '</div>' +
+      '<div style="font-size:0.42rem;color:rgba(200,216,232,0.2)">' + pre + ' → ' + post + '</div>' +
+      '</div>';
+    
+    // Clasificar cambios: para dolor, mejoría = alivio (delta invertido positivo)
+    if (delta > 1)  positiveChanges.push(d.key === 'dolor' ? 'alivio de dolor' : d.label.toLowerCase());
+    if (delta < -1) negativeChanges.push(d.key === 'dolor' ? 'aumento de dolor' : d.label.toLowerCase());
+  });
+
+  // HRV delta
+  if (preState.hrv && postState.hrv) {
+    var hDelta = (postState.hrv - preState.hrv).toFixed(1);
+    var hSign  = hDelta > 0 ? '+' : '';
+    var hCls   = hDelta > 0 ? 'delta-pos' : hDelta < 0 ? 'delta-neg' : 'delta-neu';
+    gridHTML += '<div class="delta-item">' +
+      '<div class="delta-item-label">❤️ HRV</div>' +
+      '<div class="delta-item-val ' + hCls + '">' + hSign + hDelta + 'ms</div>' +
+      '<div style="font-size:0.42rem;color:rgba(200,216,232,0.2)">' + preState.hrv + ' → ' + postState.hrv + ' ms</div>' +
+      '</div>';
+  }
+
+  // Resumen narrativo
+  var summary = '<b style="color:var(--cyan)">PARTICIPANTE:</b> <span class="delta-highlight">' + (preState.participant||'Anónimo') + '</span><br>';
+  summary += '<b style="color:var(--cyan)">OBJETIVO:</b> ' + (preState.goal||'Exploración libre') + '<br>';
+  summary += '<b style="color:var(--cyan)">FRECUENCIA BINGO:</b> <span class="delta-highlight">' + currentFreq.toFixed(2) + ' Hz · ' + AREAS[currentArea].emoji + ' ' + currentArea + '</span><br>';
+  summary += '<b style="color:var(--cyan)">SESIÓN:</b> ' + Math.floor(sessionSeconds/60) + 'm ' + (sessionSeconds%60) + 's<br><br>';
+
+  if (positiveChanges.length)
+    summary += '✅ <span class="delta-highlight">Mejora notable en: ' + positiveChanges.join(', ') + '</span><br>';
+  if (negativeChanges.length)
+    summary += '⚠️ Descenso en: ' + negativeChanges.join(', ') + '<br>';
+  if (!positiveChanges.length && !negativeChanges.length)
+    summary += '〰️ Sin cambios significativos detectados.<br>';
+
+  if (preState.hrv && postState.hrv) {
+    var hd = postState.hrv - preState.hrv;
+    summary += hd > 5
+      ? '❤️ <span class="delta-highlight">HRV mejoró +' + hd.toFixed(1) + ' ms → mayor coherencia cardíaca</span><br>'
+      : hd < -5
+        ? '❤️ HRV descendió ' + hd.toFixed(1) + ' ms · observa tendencia en próximas sesiones<br>'
+        : '❤️ HRV estable<br>';
+  }
+
+  summary += '<br><span style="color:rgba(200,216,232,0.3);font-size:0.5rem">Pre: ' + (preState.time||'--') + ' · Post: ' + postState.time + ' · 🦉 Argira Station OT-022.2</span>';
+
+  document.getElementById('deltaGrid').innerHTML    = gridHTML;
+  document.getElementById('deltaSummary').innerHTML = summary;
+  // BUG FIX #4 — verificado: esta clase activa display:block en el CSS
+  document.getElementById('deltaPanel').classList.add('visible');
+
+  protocolDone = true;
+  document.getElementById('protoStatus').textContent = 'COMPLETADO';
+  document.getElementById('protoStatus').className   = 'protocol-status done';
+  setStep(4);
+
+  // Guardar en historial con datos del protocolo
+  historyData.unshift({
+    freq: currentFreq, bpm: currentBPM, area: currentArea,
+    emoji: AREAS[currentArea].emoji, time: postState.time,
+    note: document.getElementById('notesField').value.trim(),
+    wave: currentWave, binaural: binauralOn ? binauralBeat : null,
+    protocol: {
+      pre: preState, post: postState,
+      positive: positiveChanges, negative: negativeChanges
+    }
+  });
+  updateHistory();
+}
+
+// ── ÁREA ──
+function selectArea(area){
+  currentArea=area; const data=AREAS[area];
+  document.querySelectorAll('.area-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`[data-area="${area}"]`).classList.add('active');
+  document.getElementById('infoTitle').textContent=data.title;
+  document.getElementById('infoDesc').textContent=data.desc;
+  document.getElementById('areaInfo').style.borderColor=data.color+'40';
+  document.getElementById('freqPills').innerHTML=data.freqs.map(f=>
+    `<span class="freq-pill" style="color:${f.color};border-color:${f.color}40;background:${f.color}10" onclick="setFreq(${f.hz})">${f.label}</span>`
+  ).join('');
+  setFreq(data.defaultFreq); setBPM(data.defaultBPM);
+}
+
+// ── FREQ ──
+function setFreq(hz){
+  hz=Math.min(1000,Math.max(1,parseFloat(hz)||1)); currentFreq=hz;
+  freqSlider.value=hz; freqExact.value=hz;
+  freqSlider.style.setProperty('--fval',((hz-1)/999*100)+'%');
+  document.getElementById('freqNumber').textContent=hz.toFixed(2);
+  updateHarmonics(hz); if(isPlaying) updateOscFreqs(hz);
+}
+function onExactFreqInput(v){ const h=parseFloat(v); if(!isNaN(h)&&h>=1&&h<=1000) setFreq(h); }
+
+// ── BPM ──
+function setBPM(bpm){
+  currentBPM=bpm; bpmSlider.value=bpm;
+  bpmSlider.style.setProperty('--bval',(bpm/120*100)+'%');
+  document.getElementById('bpmNumber').textContent=bpm;
+  document.getElementById('heartLabel').textContent=bpm===0?'SIN LATIDO / NO HEARTBEAT':'LATIDO ACTIVO / HEARTBEAT ACTIVE';
+  heart.style.opacity=bpm===0?'0.3':'1';
+  if(isPlaying){ stopHeartbeat(); if(bpm>0) startHeartbeat(); }
+}
+
+// ── VOL ──
+function setVolume(val){
+  currentVol=val/100;
+  volSlider.style.setProperty('--vval',val+'%');
+  document.getElementById('volDisplay').textContent=val+'%';
+  if(masterGain) masterGain.gain.setTargetAtTime(currentVol,audioCtx.currentTime,0.05);
+}
+
+// ── WAVEFORM ──
+function setWaveform(type){
+  currentWave=type;
+  document.querySelectorAll('.wave-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`[data-wave="${type}"]`).classList.add('active');
+  [baseOsc,h2Osc,h3Osc,h4Osc].forEach(o=>{ if(o) o.type=type; });
+}
+
+// ── BINAURAL ──
+function toggleBinaural(){
+  binauralOn=document.getElementById('binauralToggle').checked;
+  document.getElementById('binauralSliderWrap').style.display=binauralOn?'block':'none';
+  document.getElementById('binauralInfo').textContent=binauralOn?
+    '✅ Activo · Canal L: freq base · Canal R: freq + beat. USA AURICULARES ESTÉREO.':
+    'Desactivo · Requiere auriculares estéreo.';
+  if(isPlaying){ binauralOn?startBinaural():stopBinaural(); }
+}
+function setBinauralBeat(val){
+  binauralBeat=parseFloat(val);
+  binauralSlider.style.setProperty('--binval',((val-1)/39*100)+'%');
+  const lbl=val<=4?'Delta':val<=8?'Theta':val<=13?'Alpha':val<=30?'Beta':'Gamma';
+  document.getElementById('binauralHz').textContent=`Beat: ${parseFloat(val).toFixed(1)} Hz · ${lbl}`;
+  if(binL&&isPlaying){ binL.frequency.setTargetAtTime(currentFreq,audioCtx.currentTime,0.1); binR.frequency.setTargetAtTime(currentFreq+binauralBeat,audioCtx.currentTime,0.1); }
+}
+function startBinaural(){
+  if(!audioCtx||!binauralOn) return; stopBinaural();
+  merger=audioCtx.createChannelMerger(2); merger.connect(masterGain);
+  binL=audioCtx.createOscillator(); binR=audioCtx.createOscillator();
+  binLGain=audioCtx.createGain(); binRGain=audioCtx.createGain();
+  binL.type=binR.type=currentWave;
+  binL.frequency.value=currentFreq; binR.frequency.value=currentFreq+binauralBeat;
+  binLGain.gain.value=binRGain.gain.value=0.25;
+  binL.connect(binLGain); binLGain.connect(merger,0,0);
+  binR.connect(binRGain); binRGain.connect(merger,0,1);
+  binL.start(); binR.start();
+}
+function stopBinaural(){
+  [binL,binR].forEach(o=>{ try{ if(o){o.stop();o.disconnect();} }catch(e){} });
+  [binLGain,binRGain].forEach(g=>{ try{ if(g) g.disconnect(); }catch(e){} });
+  if(merger){ try{ merger.disconnect(); }catch(e){} }
+  binL=binR=binLGain=binRGain=merger=null;
+}
+
+// ── SLIDERS ──
+freqSlider.addEventListener('input',()=>setFreq(parseFloat(freqSlider.value)));
+bpmSlider.addEventListener('input',()=>setBPM(parseInt(bpmSlider.value)));
+volSlider.addEventListener('input',()=>setVolume(parseInt(volSlider.value)));
+binauralSlider.addEventListener('input',()=>setBinauralBeat(parseFloat(binauralSlider.value)));
+
+function updateHarmonics(f){
+  document.getElementById('h1').textContent=f.toFixed(2)+' Hz';
+  document.getElementById('h2').textContent=(f*2).toFixed(2)+' Hz';
+  document.getElementById('h3').textContent=(f*3).toFixed(2)+' Hz';
+  document.getElementById('h4').textContent=(f*4).toFixed(2)+' Hz';
+}
+
+// ── AUDIO ──
+function togglePlay(){ isPlaying?stopAudio():startAudio(); }
+
+function startAudio(){
+  try{ audioCtx=new(window.AudioContext||window.webkitAudioContext)(); }
+  catch(e){ showError('⚠️ No se pudo iniciar el audio: '+e.message); return; }
+  if(audioCtx.state==='suspended') audioCtx.resume().catch(()=>{});
+  masterGain=audioCtx.createGain(); masterGain.gain.value=currentVol; masterGain.connect(audioCtx.destination);
+  function makeOsc(freq,amp){ const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.type=currentWave; o.frequency.value=freq; g.gain.value=amp; o.connect(g); g.connect(masterGain); o.start(); return[o,g]; }
+  [baseOsc,baseGain]=makeOsc(currentFreq,0.30);
+  [h2Osc,h2Gain]=makeOsc(currentFreq*2,0.15);
+  [h3Osc,h3Gain]=makeOsc(currentFreq*3,0.07);
+  [h4Osc,h4Gain]=makeOsc(currentFreq*4,0.03);
+  if(binauralOn) startBinaural();
+  if(currentBPM>0) startHeartbeat();
+  isPlaying=true; hideError();
+  document.getElementById('btnPlay').textContent='⏹ DETENER / STOP';
+  document.getElementById('btnPlay').classList.add('active');
+  if(protocolActive) setStep(2);
+  startSessionTimer(); drawWave();
+}
+
+function startHeartbeat(){
+  if(heartBeatRunning) return; heartBeatRunning=true;
+  function beat(){
+    if(!isPlaying||!audioCtx||currentBPM===0||!heartBeatRunning){ heartBeatRunning=false; return; }
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type='sine'; o.frequency.value=currentFreq*2;
+    g.gain.setValueAtTime(0,audioCtx.currentTime);
+    g.gain.linearRampToValueAtTime(0.2,audioCtx.currentTime+0.05);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.4);
+    o.connect(g); g.connect(masterGain||audioCtx.destination); o.start();
+    o.stop(audioCtx.currentTime+0.5); o.onended=()=>{ o.disconnect(); g.disconnect(); };
+    heart.classList.add('beat'); setTimeout(()=>heart.classList.remove('beat'),150);
+    heartTimer=setTimeout(beat,(60/currentBPM)*1000);
+  }
+  beat();
+}
+function stopHeartbeat(){ heartBeatRunning=false; clearTimeout(heartTimer); heartTimer=null; }
+
+function updateOscFreqs(f){
+  if(!audioCtx) return; const t=audioCtx.currentTime;
+  if(baseOsc) baseOsc.frequency.setTargetAtTime(f,t,0.1);
+  if(h2Osc)   h2Osc.frequency.setTargetAtTime(f*2,t,0.1);
+  if(h3Osc)   h3Osc.frequency.setTargetAtTime(f*3,t,0.1);
+  if(h4Osc)   h4Osc.frequency.setTargetAtTime(f*4,t,0.1);
+  if(binL)    binL.frequency.setTargetAtTime(f,t,0.1);
+  if(binR)    binR.frequency.setTargetAtTime(f+binauralBeat,t,0.1);
+}
+
+function stopAudio(){
+  stopHeartbeat(); stopBinaural();
+  [baseOsc,h2Osc,h3Osc,h4Osc].forEach(o=>{ try{ if(o){o.stop();o.disconnect();} }catch(e){} });
+  [baseGain,h2Gain,h3Gain,h4Gain].forEach(g=>{ try{ if(g) g.disconnect(); }catch(e){} });
+  if(masterGain){ try{ masterGain.disconnect(); }catch(e){} masterGain=null; }
+  if(audioCtx){ audioCtx.close().catch(()=>{}); audioCtx=null; }
+  baseOsc=h2Osc=h3Osc=h4Osc=null; baseGain=h2Gain=h3Gain=h4Gain=null;
+  isPlaying=false;
+  document.getElementById('btnPlay').textContent='▶ INICIAR / START';
+  document.getElementById('btnPlay').classList.remove('active');
+  cancelAnimationFrame(animFrame); clearCanvas(); stopSessionTimer();
+  if(protocolActive&&!protocolDone) setStep(3);
+}
+
+// ── SESSION TIMER ──
+function startSessionTimer(){
+  sessionSeconds=0; autostopSeconds=parseInt(document.getElementById('autostopSelect').value)||0;
+  clearInterval(sessionInterval);
+  sessionInterval=setInterval(()=>{
+    sessionSeconds++;
+    const m=String(Math.floor(sessionSeconds/60)).padStart(2,'0');
+    const s=String(sessionSeconds%60).padStart(2,'0');
+    const el=document.getElementById('sessionTimer');
+    el.textContent=`${m}:${s}`;
+    if(autostopSeconds>0){
+      const r=autostopSeconds-sessionSeconds;
+      if(r<=30&&r>0) el.classList.add('warning');
+      if(r<=10) el.classList.add('flash');
+      if(sessionSeconds>=autostopSeconds){ stopAudio(); el.textContent='⏹ AUTO'; }
+    }
+  },1000);
+}
+function stopSessionTimer(){ clearInterval(sessionInterval); document.getElementById('sessionTimer').classList.remove('warning','flash'); }
+
+// ── VISUALIZADOR ──
+function drawWave(){
+  const w=canvas.offsetWidth, h=canvas.offsetHeight;
+  ctx2d.clearRect(0,0,w,h);
+  const color=AREAS[currentArea].color;
+  phase+=Math.max(0.01,Math.min(currentFreq/150,0.12));
+  ctx2d.beginPath(); ctx2d.strokeStyle=color+'cc'; ctx2d.lineWidth=2;
+  for(let x=0;x<w;x++){ const y=h/2+Math.sin((x/w)*Math.PI*4+phase)*(h/2-5)*0.55; x===0?ctx2d.moveTo(x,y):ctx2d.lineTo(x,y); }
+  ctx2d.stroke();
+  ctx2d.beginPath(); ctx2d.strokeStyle=color+'44'; ctx2d.lineWidth=1.5;
+  for(let x=0;x<w;x++){ const y=h/2+Math.sin((x/w)*Math.PI*8+phase*2)*(h/2-5)*0.28; x===0?ctx2d.moveTo(x,y):ctx2d.lineTo(x,y); }
+  ctx2d.stroke();
+  if(binauralOn){
+    ctx2d.beginPath(); ctx2d.strokeStyle='rgba(192,132,252,0.3)'; ctx2d.lineWidth=1;
+    for(let x=0;x<w;x++){ const y=h/2+Math.sin((x/w)*Math.PI*4+phase*1.05)*(h/2-5)*0.4; x===0?ctx2d.moveTo(x,y):ctx2d.lineTo(x,y); }
+    ctx2d.stroke();
+  }
+  animFrame=requestAnimationFrame(drawWave);
+}
+function clearCanvas(){
+  const w=canvas.offsetWidth,h=canvas.offsetHeight;
+  ctx2d.clearRect(0,0,w,h); ctx2d.beginPath();
+  ctx2d.strokeStyle='rgba(240,165,0,0.1)'; ctx2d.lineWidth=1;
+  ctx2d.moveTo(0,h/2); ctx2d.lineTo(w,h/2); ctx2d.stroke();
+}
+clearCanvas();
+
+function showError(m){ const e=document.getElementById('errorBanner'); e.textContent=m; e.classList.add('visible'); }
+function hideError(){ document.getElementById('errorBanner').classList.remove('visible'); }
+
+// ── BINGO ──
+function markFound(){
+  const freq=currentFreq, bpm=currentBPM, area=AREAS[currentArea];
+  const note=document.getElementById('notesField').value.trim();
+  const timeStr=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  const m=String(Math.floor(sessionSeconds/60)).padStart(2,'0');
+  const s=String(sessionSeconds%60).padStart(2,'0');
+  document.getElementById('resultFreq').textContent=freq.toFixed(2)+' Hz';
+  document.getElementById('resultDetails').innerHTML=`
+    Área: <span style="color:${area.color}">${area.emoji} ${currentArea.toUpperCase()}</span><br>
+    2º Armónico: <span style="color:#00e5ff">${(freq*2).toFixed(2)} Hz</span><br>
+    3º Armónico: <span style="color:#00e5ff">${(freq*3).toFixed(2)} Hz</span><br>
+    4º Armónico: <span style="color:#00e5ff">${(freq*4).toFixed(2)} Hz</span><br>
+    Latido: <span style="color:#00e5ff">${bpm===0?'Sin latido':bpm+' BPM'}</span><br>
+    Binaural: <span style="color:#c084fc">${binauralOn?binauralBeat.toFixed(1)+' Hz beat':'Off'}</span><br>
+    Onda: <span style="color:#f0a500">${currentWave.toUpperCase()}</span><br>
+    Sesión: <span style="color:#f0a500">${m}:${s}</span> · Hora: <span style="color:#f0a500">${timeStr}</span><br>
+    <span style="color:#00ff88">✅ FRECUENCIA PERSONAL IDENTIFICADA</span>
+  `;
+  document.getElementById('resultNote').textContent=note?`"${note}"` : '';
+  document.getElementById('resultBox').classList.add('visible');
+  const btn=document.getElementById('btnBingo');
+  btn.classList.add('found'); btn.textContent='✅ ¡GUARDADO! / SAVED!';
+  historyData.unshift({freq,bpm,area:currentArea,emoji:area.emoji,time:timeStr,note,wave:currentWave,binaural:binauralOn?binauralBeat:null});
+  updateHistory();
+  document.getElementById('notesField').value='';
+  if(protocolActive) setStep(3);
+  setTimeout(()=>{ btn.classList.remove('found'); btn.textContent="🎯 ¡AHÍ! ¡ESA! / THAT'S IT!"; },3000);
+}
+
+function updateHistory(){
+  const list=document.getElementById('historyList');
+  if(!historyData.length){ list.innerHTML='<div style="color:rgba(200,216,232,0.18);font-size:0.58rem;">Sin datos · No data yet</div>'; return; }
+  list.innerHTML=historyData.map(h=>`
+    <div class="history-item">
+      <div class="history-row1">
+        <span class="h-freq">${h.freq.toFixed(2)} Hz</span>
+        <span class="h-bpm">${h.bpm===0?'—':'♥ '+h.bpm}</span>
+        <span class="h-area">${h.emoji} ${h.area}</span>
+        <span class="h-time">${h.time}</span>
+      </div>
+      ${h.note?`<div class="history-row2">"${h.note}"</div>`:''}
+      ${h.protocol?`<div class="history-row2" style="color:rgba(0,229,255,0.4)">Δ ${h.protocol.positive.length?'↑'+h.protocol.positive.join(','):'—'} ${h.protocol.negative.length?'↓'+h.protocol.negative.join(','):''}</div>`:''}
+    </div>`).join('');
+}
+
+// ── EXPORTAR ──
+function exportHistory(){
+  if(!historyData.length){ showError('⚠️ Sin datos para exportar. Usa el selector y pulsa BINGO primero.'); setTimeout(hideError,4000); return; }
+
+  const rows=[
+    '🦉 ARGIRA STATION · HISTORIAL + PROTOCOLO DE INVESTIGACIÓN',
+    'Jose R Garcia & Claude · ' + new Date().toLocaleDateString('es-ES'),
+    'OT-022.2 · SIGNAL ID: FREQUENCY SELECTOR · QUANTUM HUNGER',
+    '=======================================================',
+    '',
+  ];
+
+  historyData.forEach(function(h, i){
+    var proto = h.protocol;
+    rows.push('#' + (i+1) + ' · ' + h.time);
+    rows.push('  FRECUENCIA : ' + h.freq.toFixed(2) + ' Hz');
+    rows.push('  AREA       : ' + h.emoji + ' ' + h.area.toUpperCase());
+    rows.push('  LATIDO     : ' + (h.bpm===0 ? 'Sin latido' : h.bpm + ' BPM'));
+    rows.push('  ONDA       : ' + h.wave.toUpperCase());
+    if(h.binaural) rows.push('  BINAURAL   : ' + h.binaural.toFixed(1) + ' Hz beat');
+    if(h.note)     rows.push('  SENSACION  : "' + h.note + '"');
+
+    if(proto){
+      rows.push('');
+      rows.push('  PARTICIPANTE: ' + proto.pre.participant);
+      rows.push('  OBJETIVO    : ' + proto.pre.goal);
+      rows.push('  --- ESTADO PRE/POST ---');
+      ['energia','calma','hambre','foco','animo','dolor'].forEach(function(k){
+        var pre  = proto.pre[k]  || 5;
+        var post = proto.post[k] || 5;
+        var d    = post - pre;
+        var sign = d > 0 ? '+' : '';
+        rows.push('  ' + k.toUpperCase() + ': ' + pre + ' -> ' + post + ' (' + sign + d + ')');
+      });
+      if(proto.pre.hrv) rows.push('  HRV       : ' + proto.pre.hrv + ' -> ' + (proto.post.hrv||'--') + ' ms');
+      if(proto.pre.fc)  rows.push('  FC REPOSO : ' + proto.pre.fc  + ' -> ' + (proto.post.fc||'--')  + ' BPM');
+      if(proto.positive && proto.positive.length) rows.push('  MEJORA EN : ' + proto.positive.join(', '));
+      if(proto.negative && proto.negative.length) rows.push('  DESCENSO  : ' + proto.negative.join(', '));
+    }
+    rows.push('');
+  });
+
+  rows.push('=======================================================');
+  rows.push('DESCUBRIMIENTO: 33Hz + 66Hz -> ACTIVACION DIGESTIVA · 17 FEB 2026');
+  rows.push('Jose R Garcia & Claude · Argira Station · 2026');
+
+  var texto = rows.join('\n');
+  var btn   = document.querySelector('.btn-export');
+  var ok    = downloadTxt(texto);
+
+  if(!ok){
+    var w = window.open('', '_blank');
+    if(w){
+      w.document.write('<pre style="font-family:monospace;font-size:12px;padding:20px;white-space:pre-wrap">' + texto.replace(/</g,'&lt;') + '</pre>');
+      w.document.close();
+      btn.textContent = '✅ ABIERTO EN NUEVA PESTAÑA';
+    } else if(navigator.clipboard && window.isSecureContext){
+      navigator.clipboard.writeText(texto).then(function(){
+        btn.textContent = '✅ COPIADO AL PORTAPAPELES';
+      }).catch(function(){ showError('No se pudo exportar.'); });
+    }
+  } else {
+    btn.textContent = '✅ DESCARGANDO...';
+  }
+
+  setTimeout(function(){ btn.textContent = '💾 EXPORTAR HISTORIAL + PROTOCOLO / EXPORT ALL'; }, 3000);
+}
+
+function downloadTxt(text){
+  try {
+    var blob = new Blob([text], {type: 'text/plain;charset=utf-8'});
+    var url  = URL.createObjectURL(blob);
+    var a    = document.createElement('a');
+    a.href     = url;
+    a.download = 'argira_protocolo_' + new Date().toISOString().slice(0,10) + '.txt';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+    return true;
+  } catch(e) {
+    return false;
+  }
+}
+
+// ── INIT ──
+selectArea('hambre');
+setVolume(70);
+setBinauralBeat(10);
+initStateSliders(); // Inicializar colores de todos los sliders de estado
+</script>
+</body>
+</html>
